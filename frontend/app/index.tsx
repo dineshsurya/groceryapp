@@ -1,16 +1,42 @@
-import { Text, View, StyleSheet, Image } from "react-native";
-
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { useEffect } from 'react';
+import { useRouter } from 'expo-router';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { useAuthStore } from '../store/authStore';
+import { authAPI } from '../services/api';
 
 export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
+  const router = useRouter();
+  const { token, setUser, user } = useAuthStore();
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      if (!token) {
+        router.replace('/auth/login');
+        return;
+      }
+
+      try {
+        const response = await authAPI.getMe();
+        setUser(response.data);
+        
+        // Check if user has household
+        if (!response.data.household_id) {
+          router.replace('/auth/household');
+        } else {
+          router.replace('/(tabs)');
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        router.replace('/auth/login');
+      }
+    };
+
+    checkAuth();
+  }, [token]);
 
   return (
     <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
-      />
+      <ActivityIndicator size="large" color="#10b981" />
     </View>
   );
 }
@@ -18,13 +44,8 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0c0c0c",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
   },
 });
